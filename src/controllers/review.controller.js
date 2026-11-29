@@ -3,6 +3,7 @@ import {
   getReviewInvitation,
   submitProductReview,
   getPublicReviews,
+  submitGeneralReview,
 } from "../services/review.service.js";
 
 export const viewReviewInvitation = async (req, res) => {
@@ -63,4 +64,24 @@ export const listPublicReviews = async (req, res) => {
       error: "Unable to fetch reviews.",
     });
   }
+};
+
+
+export const createGeneralReview = async (req, res) => {
+    try {
+        const result = await submitGeneralReview(req.user, req.body);
+
+        if (result.error) {
+            return res.status(400).json(result);
+        }
+
+        return res.status(201).json(result);
+    } catch (error) {
+        console.error("General review submission error:", error);
+
+        return res.status(500).json({
+            success: false,
+            error: "Unable to submit your review."
+        });
+    }
 };

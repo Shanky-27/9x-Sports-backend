@@ -214,3 +214,70 @@ export const getPublicReviews = async () => {
     return data || [];
 };
 
+
+export const submitGeneralReview = async (user, input) => {
+    const rating = Number(input.rating);
+    const comment = String(input.comment || "").trim();
+    const productId = input.product_id
+        ? String(input.product_id).trim()
+        : null;
+
+    if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
+        return { error: "Please select a rating between 1 and 5." };
+    }
+
+    if (comment.length < 5 || comment.length > 1000) {
+        return {
+            error: "Your review must be between 5 and 1000 characters."
+        };
+    }
+
+    let product = null;
+
+    if (productId) {
+        const { data, error } = await supabase
+            .from("products")
+            .select("id, name, image")
+            .eq("id", productId)
+            .maybeSingle();
+
+        if (error) throw error;
+
+        if (!data) {
+            return { error: "Selected product was not found." };
+        }
+
+        product = data;
+    }
+
+    const customerName =
+        user.user_metadata?.full_name ||
+        user.user_metadata?.name ||
+        user.email?.split("@")[0] ||
+        "NX Customer";
+
+    const { data, error } = await supabase
+        .from("reviews")
+        .insert({
+            order_id: null,
+            user_id: user.id,
+            product_id: product ? String(product.id) : null,
+            product_name: product?.name || null,
+            product_image: product?.image || null,
+            customer_name: customerName,
+            rating,
+            comment,
+            is_approved: false,
+            moderation_status: "pending"
+        })
+        .select("id, rating, comment, created_at, moderation_status")
+        .single();
+
+    if (error) throw error;
+
+    return {
+        success: true,
+        message: "Thank you! Your review has been submitted for approval.",
+        review: data
+    };
+};
